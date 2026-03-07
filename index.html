@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How Did This Get Made - UK Streaming Finder</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(to bottom right, #581c87, #1e3a8a, #312e81);
+            min-height: 100vh;
+            padding: 16px;
+            color: white;
+        }
+        .container { max-width: 1280px; margin: 0 auto; }
+        header { text-align: center; padding: 32px 0; margin-bottom: 32px; }
+        h1 { font-size: 48px; font-weight: bold; margin-bottom: 8px; }
+        .subtitle { font-size: 20px; color: #e9d5ff; }
+        .episode-count { font-size: 14px; color: #c4b5fd; margin-top: 8px; }
+        .controls {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 32px;
+        }
+        .search-box { position: relative; margin-bottom: 16px; }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 12px 12px 40px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            font-size: 16px;
+            outline: none;
+        }
+        input::placeholder { color: #d1d5db; }
+        .search-icon { position: absolute; left: 12px; top: 12px; color: #9ca3af; }
+        .filters { display: flex; gap: 16px; flex-wrap: wrap; }
+        select {
+            padding: 8px 16px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            outline: none;
+            font-size: 14px;
+        }
+        select option { color: black; }
+        .filter-select { flex: 1; min-width: 200px; }
+        .status {
+            margin-top: 16px;
+            padding: 12px;
+            background: rgba(59, 130, 246, 0.2);
+            border-radius: 8px;
+            font-size: 14px;
+            color: #bfdbfe;
+        }
+        .loading { text-align: center; padding: 80px 20px; }
+        .spinner {
+            width: 64px;
+            height: 64px;
+            border: 4px solid rgba(192, 132, 252, 0.3);
+            border-top-color: #c084fc;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .progress-bar {
+            max-width: 400px;
+            margin: 16px auto;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 9999px;
+            height: 16px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: #a855f7;
+            height: 100%;
+            transition: width 0.3s;
+        }
+        .episodes-list { display: grid; gap: 24px; }
+        .episode-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: background 0.2s;
+        }
+        .episode-card:hover { background: rgba(255, 255, 255, 0.15); }
+        .episode-content { display: flex; }
+        .poster {
+            width: 192px;
+            height: 288px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+        .episode-details { flex: 1; padding: 24px; }
+        .episode-title { font-size: 24px; font-weight: bold; margin-bottom: 8px; }
+        .guest {
+            color: #d8b4fe;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .movie-info { margin-bottom: 16px; color: #d1d5db; font-size: 14px; }
+        .movie-info p { margin-bottom: 8px; }
+        .streaming-section { margin-bottom: 16px; }
+        .streaming-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .streaming-category { margin-bottom: 8px; }
+        .streaming-label { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+        .stream-label { color: #86efac; }
+        .rent-label { color: #93c5fd; }
+        .provider-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+        .provider-badge {
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .stream-badge {
+            background: rgba(34, 197, 94, 0.4);
+            border: 1px solid rgba(134, 239, 172, 0.5);
+        }
+        .rent-badge {
+            background: rgba(59, 130, 246, 0.4);
+            border: 1px solid rgba(147, 197, 253, 0.5);
+        }
+        .no-streaming {
+            display: flex;
+            gap: 8px;
+            padding: 12px;
+            background: rgba(107, 114, 128, 0.2);
+            border-radius: 8px;
+            font-size: 14px;
+            color: #d1d5db;
+        }
+        .podcast-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .podcast-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            transition: opacity 0.2s;
+        }
+        .podcast-link:hover { opacity: 0.8; }
+        .link-earwolf { background: #9333ea; }
+        .link-apple { background: #db2777; }
+        .link-spotify { background: #16a34a; }
+        .link-pocket { background: #dc2626; }
+        .no-results {
+            text-align: center;
+            padding: 80px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+        }
+        @media (max-width: 768px) {
+            h1 { font-size: 32px; }
+            .episode-content { flex-direction: column; }
+            .poster { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>How Did This Get Made?</h1>
+            <div class="subtitle">UK Streaming Finder</div>
+            <div class="episode-count" id="episodeCount">Loading...</div>
+        </header>
+
+        <div class="controls">
+            <div class="search-box">
+                <svg class="search-icon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.35-4.35"></path>
+                </svg>
+                <input type="text" id="searchInput" placeholder="Search episodes, movies, actors, or guests..." />
+            </div>
+
+            <div class="filters">
+                <select id="filterType">
+                    <option value="all">All Episodes</option>
+                    <option value="actor">Filter by Actor (0)</option>
+                    <option value="director">Filter by Director (0)</option>
+                    <option value="guest">Filter by Guest (0)</option>
+                </select>
+                <select id="filterValue" class="filter-select" style="display: none;">
+                    <option value="">Select...</option>
+                </select>
+            </div>
+
+            <div id="statusBox" class="status" style="display: none;"></div>
+        </div>
+
+        <div id="loadingBox" class="loading">
+            <div class="spinner"></div>
+            <p id="loadingMessage">Fetching podcast RSS feed...</p>
+            <div class="progress-bar" id="progressBar" style="display: none;">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+            <p id="progressText" style="font-size: 14px; color: #e9d5ff; margin-top: 8px;"></p>
+        </div>
+
+        <div id="episodesList" class="episodes-list"></div>
+        
+        <div id="noResults" class="no-results" style="display: none;">
+            <p style="font-size: 20px; margin-bottom: 8px;">No episodes found</p>
+            <p style="font-size: 14px; color: #e9d5ff;">Try adjusting your search or filter</p>
+        </div>
+    </div>
+
+    <script>
+        const TMDB_API_KEY = 'd2398c346b06e895d4328e28475d44a0';
+        const RSS_FEED_URL = 'https://feeds.simplecast.com/Ao0C24M8';
+
+        let allEpisodes = [];
+        let allActors = new Set();
+        let allDirectors = new Set();
+        let allGuests = new Set();
+
+        async function parseRSSFeed() {
+            const response = await fetch(RSS_FEED_URL);
+            const text = await response.text();
+            const parser = new DOMParser();
+            const xml = parser.parseFromString(text, 'text/xml');
+            const items = xml.querySelectorAll('item');
+
+            const episodes = [];
+            items.forEach(item => {
+                const title = item.querySelector('title')?.textContent || '';
+                const link = item.querySelector('link')?.textContent || '';
+                
+                const numMatch = title.match(/^(\d+)/);
+                const episodeNum = numMatch ? numMatch[1] : null;
+                
+                let movieTitle = title.replace(/^\d+\s*[-:]\s*/, '');
+                movieTitle = movieTitle.replace(/\s*\(w\/.*?\)$/i, '');
+                movieTitle = movieTitle.replace(/\s*w\/.*$/i, '');
+                movieTitle = movieTitle.replace(/\s*LIVE!?$/i, '');
+                movieTitle = movieTitle.trim();
+                
+                const guestMatch = title.match(/(?:w\/|with)\s+(.+?)(?:\s*\(|$)/i);
+                const guest = guestMatch ? guestMatch[1].trim() : null;
+                
+                episodes.push({ num: episodeNum, fullTitle: title, movieTitle, link, guest });
+            });
+
+            return episodes;
+        }
+
+        async function searchTMDB(movieTitle) {
+            try {
+                const searchResponse = await fetch(
+                    `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(movieTitle)}`
+                );
+                const searchData = await searchResponse.json();
+                
+                if (searchData.results && searchData.results.length > 0) {
+                    const movie = searchData.results[0];
+                    const detailsResponse = await fetch(
+                        `https://api.themoviedb.org/3/movie/${movie.id}?api_key=${TMDB_API_KEY}&append_to_response=credits,watch/providers`
+                    );
+                    const details = await detailsResponse.json();
+                    const ukProviders = details['watch/providers']?.results?.GB || {};
+                    
+                    return {
+                        id: movie.id,
+                        title: movie.title,
+                        poster_path: movie.poster_path,
+                        directors: details.credits?.crew?.filter(c => c.job === 'Director').map(d => d.name) || [],
+                        cast: details.credits?.cast?.slice(0, 15).map(c => c.name) || [],
+                        streamingOptions: {
+                            flatrate: ukProviders.flatrate || [],
+                            rent: ukProviders.rent || []
+                        }
+                    };
+                }
+                return null;
+            } catch (err) {
+                console.error(`Error fetching TMDB data for ${movieTitle}:`, err);
+                return null;
+            }
+        }
+
+        async function loadAllData() {
+            document.getElementById('loadingMessage').textContent = 'Fetching podcast RSS feed...';
+            
+            const episodes = await parseRSSFeed();
+            document.getElementById('loadingMessage').textContent = `Found ${episodes.length} episodes. Fetching movie data...`;
+            document.getElementById('progressBar').style.display = 'block';
+
+            for (let i = 0; i < episodes.length; i++) {
+                const episode = episodes[i];
+                const progress = Math.round(((i + 1) / episodes.length) * 100);
+                document.getElementById('progressFill').style.width = `${progress}%`;
+                document.getElementById('progressText').textContent = `${progress}% (${i + 1}/${episodes.length})`;
+
+                const movieData = await searchTMDB(episode.movieTitle);
+                episode.movie = movieData;
+                
+                if (movieData) {
+                    movieData.cast?.forEach(actor => allActors.add(actor));
+                    movieData.directors?.forEach(director => allDirectors.add(director));
+                }
+                if (episode.guest) allGuests.add(episode.guest);
+
+                await new Promise(resolve => setTimeout(resolve, 250));
+            }
+
+            allEpisodes = episodes;
+            document.getElementById('loadingBox').style.display = 'none';
+            
+            updateFilterOptions();
+            renderEpisodes();
+        }
+
+        function updateFilterOptions() {
+            const actorCount = allActors.size;
+            const directorCount = allDirectors.size;
+            const guestCount = allGuests.size;
+
+            document.querySelector('#filterType option[value="actor"]').textContent = `Filter by Actor (${actorCount})`;
+            document.querySelector('#filterType option[value="director"]').textContent = `Filter by Director (${directorCount})`;
+            document.querySelector('#filterType option[value="guest"]').textContent = `Filter by Guest (${guestCount})`;
+            
+            document.getElementById('episodeCount').textContent = `${allEpisodes.length} episodes indexed`;
+        }
+
+        function renderEpisodes() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filterType = document.getElementById('filterType').value;
+            const filterValue = document.getElementById('filterValue').value;
+
+            let filtered = allEpisodes.filter(ep => {
+                if (searchTerm) {
+                    const match = ep.fullTitle?.toLowerCase().includes(searchTerm) ||
+                                ep.movieTitle?.toLowerCase().includes(searchTerm) ||
+                                ep.guest?.toLowerCase().includes(searchTerm) ||
+                                ep.movie?.cast?.some(a => a.toLowerCase().includes(searchTerm));
+                    if (!match) return false;
+                }
+
+                if (filterType === 'actor' && filterValue) {
+                    return ep.movie?.cast?.includes(filterValue);
+                }
+                if (filterType === 'director' && filterValue) {
+                    return ep.movie?.directors?.includes(filterValue);
+                }
+                if (filterType === 'guest' && filterValue) {
+                    return ep.guest === filterValue;
+                }
+                
+                return true;
+            });
+
+            const list = document.getElementById('episodesList');
+            const noResults = document.getElementById('noResults');
+            const statusBox = document.getElementById('statusBox');
+            
+            if (filtered.length === 0) {
+                list.innerHTML = '';
+                noResults.style.display = 'block';
+                statusBox.style.display = 'none';
+            } else {
+                noResults.style.display = 'none';
+                statusBox.style.display = 'block';
+                statusBox.textContent = `Showing ${filtered.length} of ${allEpisodes.length} episodes`;
+                
+                list.innerHTML = filtered.map(ep => {
+                    const movie = ep.movie;
+                    const links = {
+                        earwolf: ep.link,
+                        apple: 'https://podcasts.apple.com/podcast/how-did-this-get-made/id409094189',
+                        spotify: 'https://open.spotify.com/show/1PBPtPlAhlVufBelbPZxOx',
+                        pocket: 'https://pca.st/hdtgm'
+                    };
+
+                    return `
+                        <div class="episode-card">
+                            <div class="episode-content">
+                                ${movie?.poster_path ? `<img src="https://image.tmdb.org/t/p/w300${movie.poster_path}" alt="${movie.title}" class="poster">` : ''}
+                                <div class="episode-details">
+                                    <h2 class="episode-title">${ep.fullTitle}</h2>
+                                    ${ep.guest ? `<div class="guest">🎙️ Guest: ${ep.guest}</div>` : ''}
+                                    
+                                    ${movie ? `
+                                        <div class="movie-info">
+                                            ${movie.directors?.length ? `<p><strong>Director${movie.directors.length > 1 ? 's' : ''}:</strong> ${movie.directors.join(', ')}</p>` : ''}
+                                            ${movie.cast?.length ? `<p><strong>Cast:</strong> ${movie.cast.slice(0, 5).join(', ')}</p>` : ''}
+                                        </div>
+
+                                        <div class="streaming-section">
+                                            <div class="streaming-title">📺 UK Streaming Options</div>
+                                            
+                                            ${movie.streamingOptions?.flatrate?.length ? `
+                                                <div class="streaming-category">
+                                                    <div class="streaming-label stream-label">Stream Now:</div>
+                                                    <div class="provider-badges">
+                                                        ${movie.streamingOptions.flatrate.map(p => `<span class="provider-badge stream-badge">${p.provider_name}</span>`).join('')}
+                                                    </div>
+                                                </div>
+                                            ` : ''}
+                                            
+                                            ${movie.streamingOptions?.rent?.length ? `
+                                                <div class="streaming-category">
+                                                    <div class="streaming-label rent-label">Rent:</div>
+                                                    <div class="provider-badges">
+                                                        ${movie.streamingOptions.rent.map(p => `<span class="provider-badge rent-badge">${p.provider_name}</span>`).join('')}
+                                                    </div>
+                                                </div>
+                                            ` : ''}
+                                            
+                                            ${!movie.streamingOptions?.flatrate?.length && !movie.streamingOptions?.rent?.length ? `
+                                                <div class="no-streaming">
+                                                    ⚠️ No UK streaming options currently available
+                                                </div>
+                                            ` : ''}
+                                        </div>
+                                    ` : '<div class="no-streaming">⚠️ Movie data not found in TMDB</div>'}
+
+                                    <div class="podcast-links">
+                                        <a href="${links.earwolf}" target="_blank" class="podcast-link link-earwolf">🔗 Earwolf</a>
+                                        <a href="${links.apple}" target="_blank" class="podcast-link link-apple">🔗 Apple</a>
+                                        <a href="${links.spotify}" target="_blank" class="podcast-link link-spotify">🔗 Spotify</a>
+                                        <a href="${links.pocket}" target="_blank" class="podcast-link link-pocket">🔗 Pocket Casts</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        document.getElementById('searchInput').addEventListener('input', renderEpisodes);
+        
+        document.getElementById('filterType').addEventListener('change', (e) => {
+            const filterValue = document.getElementById('filterValue');
+            const type = e.target.value;
+            
+            if (type === 'all') {
+                filterValue.style.display = 'none';
+            } else {
+                filterValue.style.display = 'block';
+                filterValue.innerHTML = '<option value="">Select...</option>';
+                
+                const items = type === 'actor' ? Array.from(allActors).sort() :
+                             type === 'director' ? Array.from(allDirectors).sort() :
+                             Array.from(allGuests).sort();
+                
+                items.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item;
+                    option.textContent = item;
+                    filterValue.appendChild(option);
+                });
+            }
+            renderEpisodes();
+        });
+
+        document.getElementById('filterValue').addEventListener('change', renderEpisodes);
+
+        loadAllData();
+    </script>
+</body>
+</html>
