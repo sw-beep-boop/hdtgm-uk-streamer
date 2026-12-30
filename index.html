@@ -216,7 +216,7 @@
 
         <div id="loadingBox" class="loading">
             <div class="spinner"></div>
-            <p id="loadingMessage">Fetching podcast RSS feed...</p>
+            <p id="loadingMessage">Loading episodes...</p>
             <div class="progress-bar" id="progressBar" style="display: none;">
                 <div class="progress-fill" id="progressFill" style="width: 0%"></div>
             </div>
@@ -232,108 +232,41 @@
     </div>
 
     <script>
-        const TMDB_API_KEY = 'd2398c346b06e895d4328e28475d44a0';
-        const RSS_FEED_URL = 'https://feeds.simplecast.com/Ao0C24M8';
-
         let allEpisodes = [];
         let allActors = new Set();
         let allDirectors = new Set();
         let allGuests = new Set();
 
-        async function parseRSSFeed() {
-            const response = await fetch(RSS_FEED_URL);
-            const text = await response.text();
-            const parser = new DOMParser();
-            const xml = parser.parseFromString(text, 'text/xml');
-            const items = xml.querySelectorAll('item');
+        async function loadData() {
+            let data;
+            try {
+                const response = await fetch('data.json');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                data = await response.json();
+            } catch (err) {
+                console.error('Error loading data.json:', err);
+                document.querySelector('.spinner').style.display = 'none';
+                document.getElementById('loadingMessage').textContent = 'Sorry, the episode data could not be loaded. Please try again later.';
+                document.getElementById('episodeCount').textContent = '';
+                return;
+            }
 
-            const episodes = [];
-            items.forEach(item => {
-                const title = item.querySelector('title')?.textContent || '';
-                const link = item.querySelector('link')?.textContent || '';
-                
-                const numMatch = title.match(/^(\d+)/);
-                const episodeNum = numMatch ? numMatch[1] : null;
-                
-                let movieTitle = title.replace(/^\d+\s*[-:]\s*/, '');
-                movieTitle = movieTitle.replace(/\s*\(w\/.*?\)$/i, '');
-                movieTitle = movieTitle.replace(/\s*w\/.*$/i, '');
-                movieTitle = movieTitle.replace(/\s*LIVE!?$/i, '');
-                movieTitle = movieTitle.trim();
-                
-                const guestMatch = title.match(/(?:w\/|with)\s+(.+?)(?:\s*\(|$)/i);
-                const guest = guestMatch ? guestMatch[1].trim() : null;
-                
-                episodes.push({ num: episodeNum, fullTitle: title, movieTitle, link, guest });
+            allEpisodes = data.episodes;
+            allEpisodes.forEach(episode => {
+                episode.movie?.cast?.forEach(actor => allActors.add(actor));
+                episode.movie?.directors?.forEach(director => allDirectors.add(director));
+                if (episode.guest) allGuests.add(episode.guest);
             });
 
-            return episodes;
-        }
-
-        async function searchTMDB(movieTitle) {
-            try {
-                const searchResponse = await fetch(
-                    `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(movieTitle)}`
-                );
-                const searchData = await searchResponse.json();
-                
-                if (searchData.results && searchData.results.length > 0) {
-                    const movie = searchData.results[0];
-                    const detailsResponse = await fetch(
-                        `https://api.themoviedb.org/3/movie/${movie.id}?api_key=${TMDB_API_KEY}&append_to_response=credits,watch/providers`
-                    );
-                    const details = await detailsResponse.json();
-                    const ukProviders = details['watch/providers']?.results?.GB || {};
-                    
-                    return {
-                        id: movie.id,
-                        title: movie.title,
-                        poster_path: movie.poster_path,
-                        directors: details.credits?.crew?.filter(c => c.job === 'Director').map(d => d.name) || [],
-                        cast: details.credits?.cast?.slice(0, 15).map(c => c.name) || [],
-                        streamingOptions: {
-                            flatrate: ukProviders.flatrate || [],
-                            rent: ukProviders.rent || []
-                        }
-                    };
-                }
-                return null;
-            } catch (err) {
-                console.error(`Error fetching TMDB data for ${movieTitle}:`, err);
-                return null;
-            }
-        }
-
-        async function loadAllData() {
-            document.getElementById('loadingMessage').textContent = 'Fetching podcast RSS feed...';
-            
-            const episodes = await parseRSSFeed();
-            document.getElementById('loadingMessage').textContent = `Found ${episodes.length} episodes. Fetching movie data...`;
-            document.getElementById('progressBar').style.display = 'block';
-
-            for (let i = 0; i < episodes.length; i++) {
-                const episode = episodes[i];
-                const progress = Math.round(((i + 1) / episodes.length) * 100);
-                document.getElementById('progressFill').style.width = `${progress}%`;
-                document.getElementById('progressText').textContent = `${progress}% (${i + 1}/${episodes.length})`;
-
-                const movieData = await searchTMDB(episode.movieTitle);
-                episode.movie = movieData;
-                
-                if (movieData) {
-                    movieData.cast?.forEach(actor => allActors.add(actor));
-                    movieData.directors?.forEach(director => allDirectors.add(director));
-                }
-                if (episode.guest) allGuests.add(episode.guest);
-
-                await new Promise(resolve => setTimeout(resolve, 250));
-            }
-
-            allEpisodes = episodes;
             document.getElementById('loadingBox').style.display = 'none';
-            
+
             updateFilterOptions();
             renderEpisodes();
+
+            const updated = new Date(data.generated).toLocaleDateString('en-GB', {
+                day: 'numeric', month: 'long', year: 'numeric'
+            });
+            document.getElementById('episodeCount').textContent += ` · Data updated ${updated}`;
         }
 
         function updateFilterOptions() {
@@ -482,7 +415,7 @@
 
         document.getElementById('filterValue').addEventListener('change', renderEpisodes);
 
-        loadAllData();
+        loadData();
     </script>
 </body>
 </html>
